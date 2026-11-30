@@ -1,8 +1,8 @@
-# 🚀 HireFlow — Sistema de Gestión de Selección y Talento (ATS)
-
 <p align="center">
-  <img src="public/screenshots/Screenshot_11.png" alt="HireFlow Banner" width="100%" style="border-radius: 14px; box-shadow: 0 10px 30px rgba(0,0,0,0.15);" />
+  <img src="public/logo.svg" alt="HireFlow Logo" width="84" height="84" />
 </p>
+
+<h1 align="center">HireFlow — Sistema de Gestión de Selección y Talento (ATS)</h1>
 
 <p align="center">
   <strong>Plataforma moderna, ágil y colaborativa de Recursos Humanos para centralizar el flujo de reclutamiento de punta a punta.</strong>
