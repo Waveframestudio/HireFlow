@@ -1,8 +1,13 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import {
   Calendar,
   CalendarClock,
+  Check,
   CheckCircle2,
+  ChevronDown,
+  ChevronLeft,
+  ChevronRight,
+  Clock,
   Download,
   Mail,
   Plus,
@@ -12,7 +17,7 @@ import {
 } from 'lucide-react';
 import { useHireFlow } from '../context/HireFlowContext';
 import { useToast } from '../context/ToastContext';
-import { Interview, InterviewType } from '../types';
+import { Application, Candidate, Interview, InterviewType, Job } from '../types';
 import { ScrollReveal } from '../components/ScrollReveal';
 import { CompleteInterviewModal } from '../components/CompleteInterviewModal';
 import { EmailModal } from '../components/EmailModal';
@@ -26,6 +31,474 @@ const TYPE_LABELS: Record<InterviewType, string> = {
   technical: 'Entrevista Técnica',
   hr: 'Entrevista RRHH',
   final: 'Entrevista Final',
+};
+
+const INTERVIEW_TYPE_CONFIG: Record<
+  InterviewType,
+  { label: string; desc: string; dot: string }
+> = {
+  screening: {
+    label: 'Screening Telefónico',
+    desc: 'Filtro preliminar y expectativas',
+    dot: 'bg-blue-500',
+  },
+  hr: {
+    label: 'Entrevista RRHH',
+    desc: 'Fit cultural y competencias',
+    dot: 'bg-indigo-500',
+  },
+  technical: {
+    label: 'Entrevista Técnica',
+    desc: 'Evaluación técnica y código',
+    dot: 'bg-purple-500',
+  },
+  final: {
+    label: 'Entrevista Final',
+    desc: 'Definición directiva y propuesta',
+    dot: 'bg-emerald-500',
+  },
+};
+
+interface InterviewTypeDropdownProps {
+  value: InterviewType;
+  onChange: (val: InterviewType) => void;
+}
+
+const InterviewTypeDropdown: React.FC<InterviewTypeDropdownProps> = ({
+  value,
+  onChange,
+}) => {
+  const [isOpen, setIsOpen] = useState(false);
+  const ref = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const handleClickOutside = (e: MouseEvent) => {
+      if (ref.current && !ref.current.contains(e.target as Node)) {
+        setIsOpen(false);
+      }
+    };
+    if (isOpen) {
+      document.addEventListener('mousedown', handleClickOutside);
+    }
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside);
+    };
+  }, [isOpen]);
+
+  const current = INTERVIEW_TYPE_CONFIG[value] || INTERVIEW_TYPE_CONFIG.screening;
+
+  return (
+    <div className="relative" ref={ref}>
+      <button
+        type="button"
+        onClick={() => setIsOpen((prev) => !prev)}
+        className={`w-full flex items-center justify-between border rounded-lg px-2.5 py-2 text-xs font-medium outline-none transition-all cursor-pointer h-[38px] ${
+          isOpen
+            ? 'border-[#EC623E] ring-1 ring-[#EC623E] bg-white'
+            : 'border-[#EFE3D3] bg-[#FAF4EC]/40 hover:bg-white focus:border-[#EC623E]'
+        }`}
+      >
+        <div className="flex items-center gap-2 truncate">
+          <span className={`w-2 h-2 rounded-full ${current.dot} shrink-0`} />
+          <span className="text-[#11314E] font-semibold truncate">{current.label}</span>
+        </div>
+        <ChevronDown
+          className={`w-3.5 h-3.5 text-slate-400 shrink-0 transition-transform duration-200 ${
+            isOpen ? 'rotate-180 text-[#EC623E]' : ''
+          }`}
+        />
+      </button>
+
+      {isOpen && (
+        <div className="absolute left-0 right-0 top-full mt-1 bg-white border border-[#EFE3D3] rounded-xl shadow-xl py-1 z-50 overflow-hidden animate-in fade-in zoom-in-95 duration-150">
+          {(['screening', 'hr', 'technical', 'final'] as InterviewType[]).map((t) => {
+            const config = INTERVIEW_TYPE_CONFIG[t];
+            const isSelected = value === t;
+            return (
+              <button
+                key={t}
+                type="button"
+                onClick={() => {
+                  onChange(t);
+                  setIsOpen(false);
+                }}
+                className={`w-full text-left px-3 py-2 text-xs flex items-center justify-between transition-colors cursor-pointer border-b last:border-b-0 border-[#EFE3D3]/40 ${
+                  isSelected
+                    ? 'bg-[#FAF4EC] text-[#EC623E] font-bold'
+                    : 'text-[#11314E] hover:bg-[#FAF4EC]/70 hover:text-[#EC623E]'
+                }`}
+              >
+                <div>
+                  <div className="flex items-center gap-2">
+                    <span className={`w-2 h-2 rounded-full ${config.dot}`} />
+                    <span className="font-semibold text-xs">{config.label}</span>
+                  </div>
+                  <p className="text-[10px] text-slate-400 font-normal pl-4 mt-0.5">
+                    {config.desc}
+                  </p>
+                </div>
+                {isSelected && <Check className="w-3.5 h-3.5 text-[#EC623E] shrink-0" />}
+              </button>
+            );
+          })}
+        </div>
+      )}
+    </div>
+  );
+};
+
+interface InterviewApplicationDropdownProps {
+  applications: Application[];
+  candidates: Candidate[];
+  jobs: Job[];
+  value: string;
+  onChange: (appId: string) => void;
+}
+
+const InterviewApplicationDropdown: React.FC<InterviewApplicationDropdownProps> = ({
+  applications,
+  candidates,
+  jobs,
+  value,
+  onChange,
+}) => {
+  const [isOpen, setIsOpen] = useState(false);
+  const ref = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const handleClickOutside = (e: MouseEvent) => {
+      if (ref.current && !ref.current.contains(e.target as Node)) {
+        setIsOpen(false);
+      }
+    };
+    if (isOpen) {
+      document.addEventListener('mousedown', handleClickOutside);
+    }
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside);
+    };
+  }, [isOpen]);
+
+  const selectedApp = applications.find((a) => a.id === value);
+  const selectedCandidate = selectedApp
+    ? candidates.find((c) => c.id === selectedApp.candidate_id)
+    : null;
+  const selectedJob = selectedApp
+    ? jobs.find((j) => j.id === selectedApp.job_id)
+    : null;
+
+  return (
+    <div className="relative" ref={ref}>
+      <button
+        type="button"
+        onClick={() => setIsOpen((prev) => !prev)}
+        className={`w-full flex items-center justify-between border rounded-lg px-3 py-2 text-xs font-medium outline-none transition-all cursor-pointer h-[38px] ${
+          isOpen
+            ? 'border-[#EC623E] ring-1 ring-[#EC623E] bg-white'
+            : 'border-[#EFE3D3] bg-[#FAF4EC]/40 hover:bg-white focus:border-[#EC623E]'
+        }`}
+      >
+        <span className={`truncate ${value ? 'text-[#11314E] font-semibold' : 'text-slate-400'}`}>
+          {selectedCandidate && selectedJob
+            ? `${selectedCandidate.full_name} — ${selectedJob.title}`
+            : 'Seleccionar postulación...'}
+        </span>
+        <ChevronDown
+          className={`w-3.5 h-3.5 text-slate-400 shrink-0 transition-transform duration-200 ${
+            isOpen ? 'rotate-180 text-[#EC623E]' : ''
+          }`}
+        />
+      </button>
+
+      {isOpen && (
+        <div className="absolute left-0 right-0 top-full mt-1 bg-white border border-[#EFE3D3] rounded-xl shadow-xl py-1 z-50 max-h-56 overflow-y-auto animate-in fade-in zoom-in-95 duration-150">
+          {applications.length === 0 ? (
+            <p className="px-3 py-2 text-xs text-slate-400 italic">No hay postulaciones registradas</p>
+          ) : (
+            applications.map((a) => {
+              const c = candidates.find((x) => x.id === a.candidate_id);
+              const j = jobs.find((x) => x.id === a.job_id);
+              const isSelected = value === a.id;
+              return (
+                <button
+                  key={a.id}
+                  type="button"
+                  onClick={() => {
+                    onChange(a.id);
+                    setIsOpen(false);
+                  }}
+                  className={`w-full text-left px-3 py-2 text-xs flex items-center justify-between transition-colors cursor-pointer border-b last:border-b-0 border-[#EFE3D3]/40 ${
+                    isSelected
+                      ? 'bg-[#FAF4EC] text-[#EC623E] font-bold'
+                      : 'text-[#11314E] hover:bg-[#FAF4EC]/70 hover:text-[#EC623E]'
+                  }`}
+                >
+                  <div className="min-w-0 pr-2">
+                    <p className="font-semibold truncate">{c?.full_name}</p>
+                    <p className="text-[10px] text-slate-400 truncate">
+                      {j?.title} · {j?.department}
+                    </p>
+                  </div>
+                  {isSelected && <Check className="w-3.5 h-3.5 text-[#EC623E] shrink-0" />}
+                </button>
+              );
+            })
+          )}
+        </div>
+      )}
+    </div>
+  );
+};
+
+interface InterviewDateTimePickerProps {
+  value: string;
+  onChange: (value: string) => void;
+}
+
+const TIME_SLOTS = [
+  '08:30', '09:00', '09:30', '10:00', '10:30', '11:00', '11:30', '12:00',
+  '14:00', '14:30', '15:00', '15:30', '16:00', '16:30', '17:00', '17:30', '18:00',
+];
+
+const MONTH_NAMES = [
+  'Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio',
+  'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre',
+];
+
+const WEEKDAY_NAMES = ['Lu', 'Ma', 'Mi', 'Ju', 'Vi', 'Sá', 'Do'];
+
+const InterviewDateTimePicker: React.FC<InterviewDateTimePickerProps> = ({
+  value,
+  onChange,
+}) => {
+  const [isOpen, setIsOpen] = useState(false);
+  const ref = useRef<HTMLDivElement>(null);
+
+  const parsedDate = value ? new Date(value) : null;
+  const initialYear = parsedDate && !isNaN(parsedDate.getTime()) ? parsedDate.getFullYear() : new Date().getFullYear();
+  const initialMonth = parsedDate && !isNaN(parsedDate.getTime()) ? parsedDate.getMonth() : new Date().getMonth();
+
+  const [viewYear, setViewYear] = useState(initialYear);
+  const [viewMonth, setViewMonth] = useState(initialMonth);
+
+  const selectedDay = parsedDate && !isNaN(parsedDate.getTime()) ? parsedDate.getDate() : null;
+  const selectedYear = parsedDate && !isNaN(parsedDate.getTime()) ? parsedDate.getFullYear() : null;
+  const selectedMonth = parsedDate && !isNaN(parsedDate.getTime()) ? parsedDate.getMonth() : null;
+
+  const currentSelectedTime = parsedDate && !isNaN(parsedDate.getTime())
+    ? `${String(parsedDate.getHours()).padStart(2, '0')}:${String(parsedDate.getMinutes()).padStart(2, '0')}`
+    : '10:00';
+
+  useEffect(() => {
+    const handleClickOutside = (e: MouseEvent) => {
+      if (ref.current && !ref.current.contains(e.target as Node)) {
+        setIsOpen(false);
+      }
+    };
+    if (isOpen) {
+      document.addEventListener('mousedown', handleClickOutside);
+    }
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside);
+    };
+  }, [isOpen]);
+
+  const handlePrevMonth = () => {
+    if (viewMonth === 0) {
+      setViewMonth(11);
+      setViewYear((y) => y - 1);
+    } else {
+      setViewMonth((m) => m - 1);
+    }
+  };
+
+  const handleNextMonth = () => {
+    if (viewMonth === 11) {
+      setViewMonth(0);
+      setViewYear((y) => y + 1);
+    } else {
+      setViewMonth((m) => m + 1);
+    }
+  };
+
+  const handleSelectDay = (day: number) => {
+    const timeToUse = currentSelectedTime || '10:00';
+    const monthStr = String(viewMonth + 1).padStart(2, '0');
+    const dayStr = String(day).padStart(2, '0');
+    onChange(`${viewYear}-${monthStr}-${dayStr}T${timeToUse}`);
+  };
+
+  const handleSelectTime = (timeStr: string) => {
+    const y = selectedYear ?? viewYear;
+    const m = selectedMonth ?? viewMonth;
+    const d = selectedDay ?? new Date().getDate();
+    const monthStr = String(m + 1).padStart(2, '0');
+    const dayStr = String(d).padStart(2, '0');
+    onChange(`${y}-${monthStr}-${dayStr}T${timeStr}`);
+  };
+
+  const daysInMonth = new Date(viewYear, viewMonth + 1, 0).getDate();
+  const firstDayOfWeek = (new Date(viewYear, viewMonth, 1).getDay() + 6) % 7;
+
+  const formatDisplay = () => {
+    if (!value) return 'Seleccionar fecha y hora...';
+    const d = new Date(value);
+    if (isNaN(d.getTime())) return 'Seleccionar fecha y hora...';
+    return (
+      d.toLocaleDateString('es-AR', {
+        day: '2-digit',
+        month: 'short',
+        year: 'numeric',
+      }) +
+      ' · ' +
+      d.toLocaleTimeString('es-AR', {
+        hour: '2-digit',
+        minute: '2-digit',
+      }) +
+      ' hs'
+    );
+  };
+
+  return (
+    <div className="relative" ref={ref}>
+      <button
+        type="button"
+        onClick={() => setIsOpen((prev) => !prev)}
+        className={`w-full flex items-center justify-between border rounded-lg px-2.5 py-2 text-xs font-medium outline-none transition-all cursor-pointer h-[38px] ${
+          isOpen
+            ? 'border-[#EC623E] ring-1 ring-[#EC623E] bg-white'
+            : 'border-[#EFE3D3] bg-[#FAF4EC]/40 hover:bg-white focus:border-[#EC623E]'
+        }`}
+      >
+        <span
+          className={`truncate ${
+            value ? 'text-[#11314E] font-semibold' : 'text-slate-400'
+          }`}
+        >
+          {formatDisplay()}
+        </span>
+        <CalendarClock
+          className={`w-3.5 h-3.5 text-slate-400 shrink-0 transition-colors ${
+            isOpen ? 'text-[#EC623E]' : ''
+          }`}
+        />
+      </button>
+
+      {isOpen && (
+        <div className="absolute right-0 top-full mt-1.5 w-[360px] bg-white border border-[#EFE3D3] rounded-2xl shadow-2xl p-3 z-50 animate-in fade-in zoom-in-95 duration-150">
+          <div className="flex divide-x divide-[#EFE3D3]/60">
+            {/* Lado Izquierdo: Calendario */}
+            <div className="pr-3 w-[220px] shrink-0">
+              {/* Header de mes y navegación */}
+              <div className="flex items-center justify-between mb-2 pb-1.5 border-b border-[#EFE3D3]/60">
+                <span className="font-bold text-xs text-[#11314E]">
+                  {MONTH_NAMES[viewMonth]} {viewYear}
+                </span>
+                <div className="flex items-center gap-0.5">
+                  <button
+                    type="button"
+                    onClick={handlePrevMonth}
+                    className="p-1 rounded-md text-slate-400 hover:text-[#11314E] hover:bg-[#FAF4EC] transition-colors cursor-pointer"
+                  >
+                    <ChevronLeft className="w-3.5 h-3.5" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleNextMonth}
+                    className="p-1 rounded-md text-slate-400 hover:text-[#11314E] hover:bg-[#FAF4EC] transition-colors cursor-pointer"
+                  >
+                    <ChevronRight className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+              </div>
+
+              {/* Días de la semana */}
+              <div className="grid grid-cols-7 gap-1 text-center mb-1">
+                {WEEKDAY_NAMES.map((d) => (
+                  <span key={d} className="text-[10px] font-bold text-slate-400 uppercase">
+                    {d}
+                  </span>
+                ))}
+              </div>
+
+              {/* Días del mes */}
+              <div className="grid grid-cols-7 gap-1 text-center">
+                {Array.from({ length: firstDayOfWeek }).map((_, i) => (
+                  <div key={`empty-${i}`} className="h-6 w-6" />
+                ))}
+                {Array.from({ length: daysInMonth }).map((_, i) => {
+                  const day = i + 1;
+                  const isSelected =
+                    selectedDay === day &&
+                    selectedMonth === viewMonth &&
+                    selectedYear === viewYear;
+                  return (
+                    <button
+                      key={day}
+                      type="button"
+                      onClick={() => handleSelectDay(day)}
+                      className={`h-6 w-6 mx-auto rounded-md text-[11px] font-semibold flex items-center justify-center transition-all cursor-pointer ${
+                        isSelected
+                          ? 'bg-[#EC623E] text-white shadow-xs font-bold'
+                          : 'text-[#11314E] hover:bg-[#FAF4EC] hover:text-[#EC623E]'
+                      }`}
+                    >
+                      {day}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* Lado Derecho: Horarios a la par */}
+            <div className="pl-3 w-[125px] flex flex-col justify-between shrink-0">
+              <div>
+                <div className="flex items-center justify-between mb-2 pb-1.5 border-b border-[#EFE3D3]/60">
+                  <span className="text-[10px] font-bold text-[#11314E]/70 uppercase tracking-wider flex items-center gap-1">
+                    <Clock className="w-3 h-3 text-[#EC623E]" />
+                    Hora
+                  </span>
+                  <span className="text-[10px] font-bold text-[#EC623E] bg-[#FAF4EC] px-1 py-0.5 rounded border border-[#EFE3D3]">
+                    {currentSelectedTime} hs
+                  </span>
+                </div>
+                <div className="grid grid-cols-2 gap-1 max-h-[165px] overflow-y-auto [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden">
+                  {TIME_SLOTS.map((slot) => {
+                    const isSelected = currentSelectedTime === slot;
+                    return (
+                      <button
+                        key={slot}
+                        type="button"
+                        onClick={() => handleSelectTime(slot)}
+                        className={`py-1 text-[10px] font-semibold rounded transition-all cursor-pointer text-center ${
+                          isSelected
+                            ? 'bg-[#EC623E] text-white shadow-xs font-bold'
+                            : 'bg-[#FAF4EC]/60 hover:bg-[#FAF4EC] hover:text-[#EC623E] text-slate-700 border border-[#EFE3D3]/60'
+                        }`}
+                      >
+                        {slot}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* Botón Listo */}
+              <div className="pt-2 border-t border-[#EFE3D3]/60 mt-2 flex justify-end">
+                <button
+                  type="button"
+                  onClick={() => setIsOpen(false)}
+                  className="px-3.5 py-1 text-[11px] font-bold bg-[#11314E] hover:bg-[#1A446C] text-white rounded-lg transition-colors cursor-pointer shadow-2xs"
+                >
+                  Listo
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
 };
 
 export const Interviews: React.FC = () => {
@@ -121,7 +594,18 @@ export const Interviews: React.FC = () => {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!applicationId || !scheduledAt) return;
+    if (!applicationId) {
+      toast.error('Campo obligatorio', 'Debes seleccionar una postulación para agendar la entrevista.');
+      return;
+    }
+    if (!scheduledAt) {
+      toast.error('Campo obligatorio', 'Debes seleccionar la fecha y hora de la citación.');
+      return;
+    }
+    if (!interviewer.trim()) {
+      toast.error('Campo obligatorio', 'Debes indicar el entrevistador asignado.');
+      return;
+    }
 
     await addInterview({
       application_id: applicationId,
@@ -348,106 +832,93 @@ export const Interviews: React.FC = () => {
           }}
           className={`fixed inset-0 bg-[#11314E]/60 backdrop-blur-xs flex items-center justify-center p-4 z-50 ${scheduleBackdrop}`}
         >
-          <div className={`bg-white rounded-xl border border-[#EFE3D3] max-w-md w-full p-6 shadow-2xl ${scheduleContent}`}>
+          <div className={`bg-white rounded-xl border border-[#EFE3D3] max-w-lg w-full p-6 shadow-2xl relative ${scheduleContent}`}>
             <div className="flex items-center justify-between mb-4 border-b border-[#EFE3D3]/70 pb-3">
-              <h3 className="font-bold text-lg text-[#11314E]">Agendar Citación / Entrevista</h3>
+              <div>
+                <h3 className="font-bold text-lg text-[#11314E]">Agendar Citación / Entrevista</h3>
+                <p className="text-xs text-slate-500 mt-0.5">
+                  Coordiná la fecha, hora y modalidad de evaluación para el candidato.
+                </p>
+              </div>
               <button
+                type="button"
                 onClick={() => setShowModal(false)}
-                className="text-slate-400 hover:text-[#11314E] cursor-pointer"
+                className="text-slate-400 hover:text-[#11314E] cursor-pointer p-1 rounded-lg hover:bg-[#FAF4EC] transition-colors"
               >
                 <X className="w-5 h-5" />
               </button>
             </div>
 
-            <form onSubmit={handleSubmit} className="space-y-3.5">
+            <form onSubmit={handleSubmit} className="space-y-4">
               <div>
                 <label className="block text-xs font-semibold text-[#11314E] mb-1">
-                  Postulación (Candidato - Vacante) *
+                  Postulación (Candidato - Vacante) <span className="text-red-500 font-bold">*</span>
                 </label>
-                <select
-                  required
+                <InterviewApplicationDropdown
+                  applications={applications}
+                  candidates={candidates}
+                  jobs={jobs}
                   value={applicationId}
-                  onChange={(e) => setApplicationId(e.target.value)}
-                  className="w-full border border-[#EFE3D3] bg-[#FAF4EC]/40 focus:bg-white focus:border-[#EC623E] focus:ring-1 focus:ring-[#EC623E] rounded-lg px-3 py-2 text-sm text-[#11314E]"
-                >
-                  <option value="">Seleccionar...</option>
-                  {applications.map((a) => {
-                    const c = candidates.find((x) => x.id === a.candidate_id);
-                    const j = jobs.find((x) => x.id === a.job_id);
-                    return (
-                      <option key={a.id} value={a.id}>
-                        {c?.full_name} — {j?.title}
-                      </option>
-                    );
-                  })}
-                </select>
+                  onChange={setApplicationId}
+                />
               </div>
 
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-semibold text-[#11314E] mb-1">Tipo</label>
-                  <select
-                    value={type}
-                    onChange={(e) => setType(e.target.value as InterviewType)}
-                    className="w-full border border-[#EFE3D3] bg-[#FAF4EC]/40 focus:bg-white focus:border-[#EC623E] focus:ring-1 focus:ring-[#EC623E] rounded-lg px-3 py-2 text-sm text-[#11314E]"
-                  >
-                    <option value="screening">Screening</option>
-                    <option value="hr">RRHH</option>
-                    <option value="technical">Técnica</option>
-                    <option value="final">Final</option>
-                  </select>
+                  <label className="block text-xs font-semibold text-[#11314E] mb-1">
+                    Tipo <span className="text-red-500 font-bold">*</span>
+                  </label>
+                  <InterviewTypeDropdown value={type} onChange={setType} />
                 </div>
                 <div>
                   <label className="block text-xs font-semibold text-[#11314E] mb-1">
-                    Fecha y Hora *
+                    Fecha y Hora <span className="text-red-500 font-bold">*</span>
                   </label>
-                  <input
-                    required
-                    type="datetime-local"
+                  <InterviewDateTimePicker
                     value={scheduledAt}
-                    onChange={(e) => setScheduledAt(e.target.value)}
-                    className="w-full border border-[#EFE3D3] bg-[#FAF4EC]/40 focus:bg-white focus:border-[#EC623E] focus:ring-1 focus:ring-[#EC623E] rounded-lg px-2 py-2 text-sm text-[#11314E]"
+                    onChange={setScheduledAt}
                   />
                 </div>
               </div>
 
               <div>
                 <label className="block text-xs font-semibold text-[#11314E] mb-1">
-                  Entrevistador
+                  Entrevistador <span className="text-red-500 font-bold">*</span>
                 </label>
                 <input
                   required
                   value={interviewer}
                   onChange={(e) => setInterviewer(e.target.value)}
-                  className="w-full border border-[#EFE3D3] bg-[#FAF4EC]/40 focus:bg-white focus:border-[#EC623E] focus:ring-1 focus:ring-[#EC623E] rounded-lg px-3 py-2 text-sm outline-none text-[#11314E]"
+                  placeholder="Ingresá el nombre del entrevistador (ej. Sofía Seal)"
+                  className="w-full border border-[#EFE3D3] bg-[#FAF4EC]/40 focus:bg-white focus:border-[#EC623E] focus:ring-1 focus:ring-[#EC623E] rounded-lg px-3 py-2 text-xs outline-none text-[#11314E] transition-all h-[38px]"
                 />
               </div>
 
               <div>
                 <label className="block text-xs font-semibold text-[#11314E] mb-1">
-                  Link de videollamada o lugar físico
+                  Link de videollamada o lugar físico <span className="text-slate-400 font-normal">(opcional)</span>
                 </label>
                 <input
                   value={locationOrLink}
                   onChange={(e) => setLocationOrLink(e.target.value)}
-                  placeholder="https://meet.google.com/... o Sala 1"
-                  className="w-full border border-[#EFE3D3] bg-[#FAF4EC]/40 focus:bg-white focus:border-[#EC623E] focus:ring-1 focus:ring-[#EC623E] rounded-lg px-3 py-2 text-sm outline-none text-[#11314E]"
+                  placeholder="Ingresá el enlace o sala (ej. https://meet.google.com/... o Sala 1)"
+                  className="w-full border border-[#EFE3D3] bg-[#FAF4EC]/40 focus:bg-white focus:border-[#EC623E] focus:ring-1 focus:ring-[#EC623E] rounded-lg px-3 py-2 text-xs outline-none text-[#11314E] transition-all h-[38px]"
                 />
               </div>
 
-              <div className="flex justify-end gap-2 pt-2 border-t border-[#EFE3D3]/70">
+              <div className="flex items-center justify-end gap-2.5 pt-3 border-t border-[#EFE3D3]/70">
+                <button
+                  type="submit"
+                  className="px-4 py-2 text-xs font-bold bg-[#EC623E] hover:bg-[#D95330] text-white rounded-lg cursor-pointer shadow-xs transition-colors"
+                >
+                  Guardar Citación
+                </button>
                 <button
                   type="button"
                   onClick={() => setShowModal(false)}
-                  className="px-4 py-2 text-sm text-slate-600 hover:bg-[#FAF4EC] rounded-lg cursor-pointer"
+                  className="px-4 py-2 text-xs font-semibold text-slate-600 hover:text-[#11314E] hover:bg-[#FAF4EC] border border-[#EFE3D3] rounded-lg cursor-pointer transition-colors"
                 >
                   Cancelar
-                </button>
-                <button
-                  type="submit"
-                  className="px-4 py-2 text-sm font-semibold bg-[#EC623E] hover:bg-[#D95330] text-white rounded-lg cursor-pointer shadow-sm"
-                >
-                  Guardar Citación
                 </button>
               </div>
             </form>
