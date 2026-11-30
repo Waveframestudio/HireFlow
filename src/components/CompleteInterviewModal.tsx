@@ -108,33 +108,37 @@ export const CompleteInterviewModal: React.FC<CompleteInterviewModalProps> = ({
           {/* Feedback cualitativo */}
           <div>
             <label className="block text-xs font-semibold text-[#11314E] mb-1">
-              Devolución / Feedback de la instancia *
+              Devolución / Feedback de la instancia <span className="text-red-500 font-bold">*</span>
             </label>
             <textarea
               required
-              rows={4}
+              rows={3}
               value={feedback}
-              onChange={(e) => setFeedback(e.target.value)}
+              onChange={(e) => {
+                setFeedback(e.target.value);
+                e.target.style.height = 'auto';
+                e.target.style.height = `${Math.min(Math.max(e.target.scrollHeight, 88), 280)}px`;
+              }}
               placeholder="Describí los puntos fuertes, debilidades técnicas observadas y recomendación para el siguiente paso..."
-              className="w-full border border-[#EFE3D3] bg-[#FAF4EC]/30 focus:bg-white focus:border-[#EC623E] focus:ring-1 focus:ring-[#EC623E] rounded-lg px-3 py-2 text-sm outline-none text-[#11314E]"
+              className="w-full border border-[#EFE3D3] bg-[#FAF4EC]/30 focus:bg-white focus:border-[#EC623E] focus:ring-1 focus:ring-[#EC623E] rounded-lg px-3 py-2 text-sm outline-none text-[#11314E] min-h-[88px] max-h-[280px] overflow-y-auto resize-none transition-all leading-relaxed"
             />
           </div>
 
-          <div className="flex justify-end gap-2 pt-2 border-t border-[#EFE3D3]/70">
+          <div className="flex items-center justify-end gap-2.5 pt-3 border-t border-[#EFE3D3]/70">
+            <button
+              type="submit"
+              disabled={loading}
+              className="px-4 py-2 text-xs font-bold bg-[#EC623E] hover:bg-[#D95330] disabled:opacity-50 text-white rounded-lg cursor-pointer shadow-xs transition-colors"
+            >
+              {loading ? 'Guardando...' : 'Guardar y Completar'}
+            </button>
             <button
               type="button"
               onClick={onClose}
               disabled={loading}
-              className="px-4 py-2 text-sm text-slate-600 hover:bg-[#FAF4EC] rounded-lg cursor-pointer"
+              className="px-4 py-2 text-xs font-semibold text-slate-600 hover:text-[#11314E] hover:bg-[#FAF4EC] border border-[#EFE3D3] rounded-lg cursor-pointer transition-colors"
             >
               Cancelar
-            </button>
-            <button
-              type="submit"
-              disabled={loading}
-              className="px-4 py-2 text-sm font-semibold bg-[#EC623E] hover:bg-[#D95330] disabled:opacity-50 text-white rounded-lg cursor-pointer shadow-sm transition-colors"
-            >
-              {loading ? 'Guardando...' : 'Guardar y Completar'}
             </button>
           </div>
         </form>
