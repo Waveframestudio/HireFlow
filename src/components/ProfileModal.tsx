@@ -1,13 +1,10 @@
 import React, { useRef, useState } from 'react';
 import {
   Camera,
-  CheckCircle2,
-  Database,
   Eye,
   EyeOff,
   KeyRound,
   Lock,
-  LogOut,
   Mail,
   Save,
   Shield,
@@ -26,13 +23,13 @@ interface ProfileModalProps {
 }
 
 export const ProfileModal: React.FC<ProfileModalProps> = ({ isOpen, onClose }) => {
-  const { user, isSupabaseActive, updateProfile, updatePassword, logout } = useAuth();
+  const { user, updateProfile, updatePassword } = useAuth();
   const toast = useToast();
   const permissions = usePermissions();
   const fileInputRef = useRef<HTMLInputElement>(null);
   const { shouldRender, backdropClass, contentClass } = useModalAnimation(isOpen);
 
-  const [activeTab, setActiveTab] = useState<'profile' | 'security' | 'session'>('profile');
+  const [activeTab, setActiveTab] = useState<'profile' | 'security'>('profile');
 
   // Form states: Perfil
   const [name, setName] = useState(user?.name || '');
@@ -40,9 +37,12 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ isOpen, onClose }) =
   const [isSavingProfile, setIsSavingProfile] = useState(false);
 
   // Form states: Contraseña
+  const [currentPassword, setCurrentPassword] = useState('');
   const [newPassword, setNewPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
+  const [showCurrentPassword, setShowCurrentPassword] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [isSavingPassword, setIsSavingPassword] = useState(false);
 
   if (!shouldRender || !user) return null;
@@ -111,6 +111,11 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ isOpen, onClose }) =
   const handleSavePassword = async (e: React.FormEvent) => {
     e.preventDefault();
 
+    if (!currentPassword.trim()) {
+      toast.error('Campo requerido', 'Por favor ingresá tu contraseña actual.');
+      return;
+    }
+
     if (newPassword.length < 6) {
       toast.error('Contraseña corta', 'La nueva contraseña debe contener al menos 6 caracteres.');
       return;
@@ -121,12 +126,18 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ isOpen, onClose }) =
       return;
     }
 
+    if (currentPassword === newPassword) {
+      toast.error('Contraseña idéntica', 'La nueva contraseña no puede ser igual a tu contraseña actual.');
+      return;
+    }
+
     setIsSavingPassword(true);
     const res = await updatePassword(newPassword);
     setIsSavingPassword(false);
 
     if (res.success) {
       toast.success('Contraseña actualizada', 'Tu clave de acceso ha sido cambiada con éxito.');
+      setCurrentPassword('');
       setNewPassword('');
       setConfirmPassword('');
     } else {
@@ -141,7 +152,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ isOpen, onClose }) =
       }}
       className={`fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#11314E]/60 backdrop-blur-xs ${backdropClass}`}
     >
-      <div className={`bg-white rounded-2xl border border-[#EFE3D3] max-w-xl w-full shadow-2xl overflow-hidden flex flex-col max-h-[90vh] ${contentClass}`}>
+      <div className={`bg-white rounded-2xl border border-[#EFE3D3] max-w-xl w-full shadow-2xl overflow-hidden flex flex-col h-[590px] max-h-[90vh] ${contentClass}`}>
         {/* Header con Avatar Clickeable */}
         <div className="p-6 bg-[#FAF4EC] border-b border-[#EFE3D3] flex items-start justify-between gap-4 shrink-0">
           <div className="flex items-center gap-3.5">
@@ -228,9 +239,9 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ isOpen, onClose }) =
           <button
             type="button"
             onClick={() => setActiveTab('profile')}
-            className={`py-3 border-b-2 transition-colors cursor-pointer flex items-center gap-1.5 ${
+            className={`py-3 border-b-2 transition-all duration-200 cursor-pointer flex items-center gap-1.5 ${
               activeTab === 'profile'
-                ? 'border-[#EC623E] text-[#11314E]'
+                ? 'border-[#EC623E] text-[#EC623E] font-bold'
                 : 'border-transparent hover:text-[#11314E]'
             }`}
           >
@@ -241,230 +252,199 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ isOpen, onClose }) =
           <button
             type="button"
             onClick={() => setActiveTab('security')}
-            className={`py-3 border-b-2 transition-colors cursor-pointer flex items-center gap-1.5 ${
+            className={`py-3 border-b-2 transition-all duration-200 cursor-pointer flex items-center gap-1.5 ${
               activeTab === 'security'
-                ? 'border-[#EC623E] text-[#11314E]'
+                ? 'border-[#EC623E] text-[#EC623E] font-bold'
                 : 'border-transparent hover:text-[#11314E]'
             }`}
           >
             <Lock className="w-3.5 h-3.5" />
             Seguridad & Clave
           </button>
-
-          <button
-            type="button"
-            onClick={() => setActiveTab('session')}
-            className={`py-3 border-b-2 transition-colors cursor-pointer flex items-center gap-1.5 ${
-              activeTab === 'session'
-                ? 'border-[#EC623E] text-[#11314E]'
-                : 'border-transparent hover:text-[#11314E]'
-            }`}
-          >
-            <Database className="w-3.5 h-3.5" />
-            Sesión & Conexión
-          </button>
         </div>
 
         {/* Tab Body */}
-        <div className="flex-1 overflow-y-auto p-6">
-          {/* TAB 1: DATOS PERSONALES */}
-          {activeTab === 'profile' && (
-            <form onSubmit={handleSaveProfile} className="space-y-4">
-              <div>
-                <label className="block text-xs font-semibold text-[#11314E] mb-1">
-                  Nombre Completo *
-                </label>
-                <div className="relative">
-                  <User className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
-                  <input
-                    type="text"
-                    required
-                    value={name}
-                    onChange={(e) => setName(e.target.value)}
-                    className="w-full pl-9 pr-3 py-2 text-sm bg-[#FAF4EC]/40 border border-[#EFE3D3] rounded-lg text-[#11314E] focus:bg-white focus:border-[#EC623E] outline-none"
-                  />
+        <div className="flex-1 overflow-y-auto p-6 no-scrollbar [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden flex flex-col">
+          <div key={activeTab} className="animate-tab-pane flex-1 flex flex-col">
+            {/* TAB 1: DATOS PERSONALES */}
+            {activeTab === 'profile' && (
+              <form onSubmit={handleSaveProfile} className="flex-1 flex flex-col justify-between">
+                <div className="space-y-3.5">
+                  <div>
+                    <label className="block text-xs font-semibold text-[#11314E] mb-1">
+                      Nombre Completo <span className="text-red-500 font-bold">*</span>
+                    </label>
+                    <div className="relative">
+                      <User className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                      <input
+                        type="text"
+                        required
+                        value={name}
+                        onChange={(e) => setName(e.target.value)}
+                        placeholder="Ingresá tu nombre completo"
+                        className="w-full pl-9 pr-3 py-2 text-sm bg-[#FAF4EC]/40 border border-[#EFE3D3] rounded-lg text-[#11314E] focus:bg-white focus:border-[#EC623E] outline-none"
+                      />
+                    </div>
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-semibold text-[#11314E] mb-1">
+                      Correo Electrónico
+                    </label>
+                    <div className="relative">
+                      <Mail className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                      <input
+                        type="email"
+                        disabled
+                        value={user.email}
+                        className="w-full pl-9 pr-3 py-2 text-sm bg-slate-100 border border-[#EFE3D3] rounded-lg text-slate-500 cursor-not-allowed outline-none"
+                      />
+                    </div>
+                    <span className="text-[11px] text-slate-400 mt-1 block">
+                      El correo es el identificador único de inicio de sesión.
+                    </span>
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-semibold text-[#11314E] mb-1">
+                      Departamento / Área
+                    </label>
+                    <input
+                      type="text"
+                      value={department}
+                      onChange={(e) => setDepartment(e.target.value)}
+                      placeholder="Ingresá tu departamento (ej. Recursos Humanos, Tecnología, etc.)"
+                      className="w-full px-3 py-2 text-sm bg-[#FAF4EC]/40 border border-[#EFE3D3] rounded-lg text-[#11314E] focus:bg-white focus:border-[#EC623E] outline-none"
+                    />
+                  </div>
+
+                  {/* Rol Asignado */}
+                  <div className="p-3.5 bg-[#FAF4EC]/60 border border-[#EFE3D3] rounded-xl space-y-1">
+                    <span className="text-[11px] font-bold text-slate-500 uppercase tracking-wide">
+                      Rol en la Plataforma
+                    </span>
+                    <div className="flex items-center gap-2 pt-0.5">
+                      <Shield className="w-4 h-4 text-[#EC623E]" />
+                      <span className="text-xs font-bold text-[#11314E]">
+                        {ROLE_LABELS[user.role] || user.role}
+                      </span>
+                    </div>
+                    <p className="text-[11px] text-slate-500">
+                      {permissions.roleBadgeDescription}
+                    </p>
+                  </div>
                 </div>
-              </div>
 
-              <div>
-                <label className="block text-xs font-semibold text-[#11314E] mb-1">
-                  Correo Electrónico
-                </label>
-                <div className="relative">
-                  <Mail className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
-                  <input
-                    type="email"
-                    disabled
-                    value={user.email}
-                    className="w-full pl-9 pr-3 py-2 text-sm bg-slate-100 border border-[#EFE3D3] rounded-lg text-slate-500 cursor-not-allowed outline-none"
-                  />
-                </div>
-                <span className="text-[11px] text-slate-400 mt-1 block">
-                  El correo es el identificador único de inicio de sesión.
-                </span>
-              </div>
-
-              <div>
-                <label className="block text-xs font-semibold text-[#11314E] mb-1">
-                  Departamento / Área
-                </label>
-                <input
-                  type="text"
-                  value={department}
-                  onChange={(e) => setDepartment(e.target.value)}
-                  placeholder="Ej. Recursos Humanos, Tecnología, etc."
-                  className="w-full px-3 py-2 text-sm bg-[#FAF4EC]/40 border border-[#EFE3D3] rounded-lg text-[#11314E] focus:bg-white focus:border-[#EC623E] outline-none"
-                />
-              </div>
-
-              {/* Rol Asignado */}
-              <div className="p-3.5 bg-[#FAF4EC]/60 border border-[#EFE3D3] rounded-xl space-y-1">
-                <span className="text-[11px] font-bold text-slate-500 uppercase tracking-wide">
-                  Rol en la Plataforma
-                </span>
-                <div className="flex items-center gap-2 pt-0.5">
-                  <Shield className="w-4 h-4 text-[#EC623E]" />
-                  <span className="text-xs font-bold text-[#11314E]">
-                    {ROLE_LABELS[user.role] || user.role}
-                  </span>
-                </div>
-                <p className="text-[11px] text-slate-500">
-                  {permissions.roleBadgeDescription}
-                </p>
-              </div>
-
-              <div className="pt-3 flex justify-end">
-                <button
-                  type="submit"
-                  disabled={isSavingProfile}
-                  className="inline-flex items-center gap-1.5 px-4 py-2 bg-[#EC623E] hover:bg-[#D95330] text-white text-xs font-semibold rounded-lg transition-colors cursor-pointer shadow-sm disabled:opacity-50"
-                >
-                  <Save className="w-3.5 h-3.5" />
-                  {isSavingProfile ? 'Guardando...' : 'Guardar Cambios'}
-                </button>
-              </div>
-            </form>
-          )}
-
-          {/* TAB 2: SEGURIDAD & CONTRASEÑA */}
-          {activeTab === 'security' && (
-            <form onSubmit={handleSavePassword} className="space-y-4">
-              <div className="p-3 bg-[#FAF4EC]/60 border border-[#EFE3D3] rounded-xl text-xs text-slate-600 space-y-1">
-                <p className="font-semibold text-[#11314E]">Seguridad de la Cuenta</p>
-                <p className="text-[11px] leading-relaxed">
-                  Cambiá tu contraseña regularmente. Debe contener como mínimo 6 caracteres alfanuméricos.
-                </p>
-              </div>
-
-              <div>
-                <label className="block text-xs font-semibold text-[#11314E] mb-1">
-                  Nueva Contraseña *
-                </label>
-                <div className="relative">
-                  <Lock className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
-                  <input
-                    type={showPassword ? 'text' : 'password'}
-                    required
-                    value={newPassword}
-                    onChange={(e) => setNewPassword(e.target.value)}
-                    placeholder="Mínimo 6 caracteres"
-                    className="w-full pl-9 pr-10 py-2 text-sm bg-[#FAF4EC]/40 border border-[#EFE3D3] rounded-lg text-[#11314E] focus:bg-white focus:border-[#EC623E] outline-none"
-                  />
+                <div className="pt-4 flex justify-end mt-auto">
                   <button
-                    type="button"
-                    onClick={() => setShowPassword(!showPassword)}
-                    className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-[#11314E] cursor-pointer"
+                    type="submit"
+                    disabled={isSavingProfile}
+                    className="inline-flex items-center gap-1.5 px-4 py-2 bg-[#EC623E] hover:bg-[#D95330] text-white text-xs font-semibold rounded-lg transition-colors cursor-pointer shadow-sm disabled:opacity-50"
                   >
-                    {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                    <Save className="w-3.5 h-3.5" />
+                    {isSavingProfile ? 'Guardando...' : 'Guardar Cambios'}
                   </button>
                 </div>
-              </div>
+              </form>
+            )}
 
-              <div>
-                <label className="block text-xs font-semibold text-[#11314E] mb-1">
-                  Confirmar Nueva Contraseña *
-                </label>
-                <div className="relative">
-                  <Lock className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
-                  <input
-                    type={showPassword ? 'text' : 'password'}
-                    required
-                    value={confirmPassword}
-                    onChange={(e) => setConfirmPassword(e.target.value)}
-                    placeholder="Repetí la contraseña"
-                    className="w-full pl-9 pr-10 py-2 text-sm bg-[#FAF4EC]/40 border border-[#EFE3D3] rounded-lg text-[#11314E] focus:bg-white focus:border-[#EC623E] outline-none"
-                  />
+            {/* TAB 2: SEGURIDAD & CLAVE */}
+            {activeTab === 'security' && (
+              <form onSubmit={handleSavePassword} className="flex-1 flex flex-col justify-between">
+                <div className="space-y-3.5">
+                  <div className="p-3 bg-[#FAF4EC]/60 border border-[#EFE3D3] rounded-xl text-xs text-slate-600 space-y-1">
+                    <p className="font-semibold text-[#11314E]">Seguridad de la Cuenta</p>
+                    <p className="text-[11px] leading-relaxed">
+                      Cambiá tu contraseña regularmente. Debe contener como mínimo 6 caracteres alfanuméricos.
+                    </p>
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-semibold text-[#11314E] mb-1">
+                      Contraseña Actual <span className="text-red-500 font-bold">*</span>
+                    </label>
+                    <div className="relative">
+                      <Lock className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                      <input
+                        type={showCurrentPassword ? 'text' : 'password'}
+                        required
+                        value={currentPassword}
+                        onChange={(e) => setCurrentPassword(e.target.value)}
+                        placeholder="Ingresá tu contraseña actual"
+                        className="w-full pl-9 pr-10 py-2 text-sm bg-[#FAF4EC]/40 border border-[#EFE3D3] rounded-lg text-[#11314E] focus:bg-white focus:border-[#EC623E] outline-none"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setShowCurrentPassword(!showCurrentPassword)}
+                        className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-[#11314E] cursor-pointer"
+                      >
+                        {showCurrentPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                      </button>
+                    </div>
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-semibold text-[#11314E] mb-1">
+                      Nueva Contraseña <span className="text-red-500 font-bold">*</span>
+                    </label>
+                    <div className="relative">
+                      <Lock className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                      <input
+                        type={showPassword ? 'text' : 'password'}
+                        required
+                        value={newPassword}
+                        onChange={(e) => setNewPassword(e.target.value)}
+                        placeholder="Ingresá tu nueva contraseña (mínimo 6 caracteres)"
+                        className="w-full pl-9 pr-10 py-2 text-sm bg-[#FAF4EC]/40 border border-[#EFE3D3] rounded-lg text-[#11314E] focus:bg-white focus:border-[#EC623E] outline-none"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setShowPassword(!showPassword)}
+                        className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-[#11314E] cursor-pointer"
+                      >
+                        {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                      </button>
+                    </div>
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-semibold text-[#11314E] mb-1">
+                      Confirmar Nueva Contraseña <span className="text-red-500 font-bold">*</span>
+                    </label>
+                    <div className="relative">
+                      <Lock className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                      <input
+                        type={showConfirmPassword ? 'text' : 'password'}
+                        required
+                        value={confirmPassword}
+                        onChange={(e) => setConfirmPassword(e.target.value)}
+                        placeholder="Repetí tu nueva contraseña"
+                        className="w-full pl-9 pr-10 py-2 text-sm bg-[#FAF4EC]/40 border border-[#EFE3D3] rounded-lg text-[#11314E] focus:bg-white focus:border-[#EC623E] outline-none"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setShowConfirmPassword(!showConfirmPassword)}
+                        className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-[#11314E] cursor-pointer"
+                      >
+                        {showConfirmPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                      </button>
+                    </div>
+                  </div>
                 </div>
-              </div>
 
-              <div className="pt-3 flex justify-end">
-                <button
-                  type="submit"
-                  disabled={isSavingPassword || !newPassword}
-                  className="inline-flex items-center gap-1.5 px-4 py-2 bg-[#11314E] hover:bg-[#1A446C] text-white text-xs font-semibold rounded-lg transition-colors cursor-pointer shadow-sm disabled:opacity-50"
-                >
-                  <KeyRound className="w-3.5 h-3.5" />
-                  {isSavingPassword ? 'Actualizando...' : 'Actualizar Contraseña'}
-                </button>
-              </div>
-            </form>
-          )}
-
-          {/* TAB 3: SESIÓN & CONEXIÓN */}
-          {activeTab === 'session' && (
-            <div className="space-y-4 text-xs">
-              <div className="p-4 bg-white border border-[#EFE3D3] rounded-xl space-y-3">
-                <div className="flex items-center justify-between">
-                  <span className="font-semibold text-slate-500">Modo de Base de Datos:</span>
-                  <span
-                    className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full font-bold ${
-                      isSupabaseActive
-                        ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
-                        : 'bg-[#FAF4EC] text-[#11314E] border border-[#EFE3D3]'
-                    }`}
+                <div className="pt-4 flex justify-end mt-auto">
+                  <button
+                    type="submit"
+                    disabled={isSavingPassword || !newPassword || !currentPassword}
+                    className="inline-flex items-center gap-1.5 px-4 py-2 bg-[#EC623E] hover:bg-[#D95330] text-white text-xs font-semibold rounded-lg transition-colors cursor-pointer shadow-sm disabled:opacity-50"
                   >
-                    <span
-                      className={`w-2 h-2 rounded-full ${
-                        isSupabaseActive ? 'bg-emerald-500' : 'bg-[#EC623E]'
-                      }`}
-                    />
-                    {isSupabaseActive ? 'Supabase PostgreSQL Cloud' : 'Modo Seguro Local Demo'}
-                  </span>
+                    <KeyRound className="w-3.5 h-3.5" />
+                    {isSavingPassword ? 'Actualizando...' : 'Actualizar Contraseña'}
+                  </button>
                 </div>
-
-                <div className="flex items-center justify-between border-t border-[#EFE3D3]/60 pt-2.5">
-                  <span className="font-semibold text-slate-500">ID de Usuario:</span>
-                  <span className="font-mono text-slate-600 text-[11px]">{user.id}</span>
-                </div>
-
-                <div className="flex items-center justify-between border-t border-[#EFE3D3]/60 pt-2.5">
-                  <span className="font-semibold text-slate-500">Estado de Autenticación:</span>
-                  <span className="text-emerald-700 font-semibold flex items-center gap-1">
-                    <CheckCircle2 className="w-3.5 h-3.5" /> Sesión Activa
-                  </span>
-                </div>
-              </div>
-
-              <div className="pt-4 border-t border-[#EFE3D3] flex items-center justify-between">
-                <div>
-                  <p className="font-bold text-[#11314E]">Cerrar Sesión</p>
-                  <p className="text-slate-500 text-[11px]">Finalizar la sesión en este dispositivo</p>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => {
-                    onClose();
-                    logout();
-                    toast.info('Sesión cerrada', 'Hasta pronto.');
-                  }}
-                  className="inline-flex items-center gap-1.5 px-3.5 py-2 text-rose-700 bg-rose-50 hover:bg-rose-100 border border-rose-200 rounded-lg font-semibold transition-colors cursor-pointer"
-                >
-                  <LogOut className="w-3.5 h-3.5" />
-                  Cerrar Sesión
-                </button>
-              </div>
-            </div>
-          )}
+              </form>
+            )}
+          </div>
         </div>
       </div>
     </div>
