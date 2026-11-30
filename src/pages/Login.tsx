@@ -1,8 +1,10 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   ArrowLeft,
   ArrowRight,
+  Check,
+  ChevronDown,
   Eye,
   EyeOff,
   KeyRound,
@@ -10,13 +12,35 @@ import {
   Mail,
   User,
 } from 'lucide-react';
-import { DEMO_PROFILES, UserRole, useAuth } from '../context/AuthContext';
+import { UserRole, useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 import { Logo } from '../components/Logo';
 import { ScrollReveal } from '../components/ScrollReveal';
+import { useDropdownAnimation } from '../hooks/useDropdownAnimation';
+
+const ROLE_OPTIONS: { value: UserRole; title: string; subtitle: string; label: string }[] = [
+  {
+    value: 'recruiter',
+    title: 'Recruiter',
+    subtitle: 'Recursos Humanos',
+    label: 'Recruiter (Recursos Humanos)',
+  },
+  {
+    value: 'hiring_manager',
+    title: 'Hiring Manager',
+    subtitle: 'Líder Técnico / Área',
+    label: 'Hiring Manager (Líder Técnico / Área)',
+  },
+  {
+    value: 'admin',
+    title: 'Administrador',
+    subtitle: 'Head of Talent',
+    label: 'Administrador (Head of Talent)',
+  },
+];
 
 export const Login: React.FC = () => {
-  const { login, signUp, loginWithGoogle, resetPassword, loginAsDemo, isSupabaseActive, user, loading } = useAuth();
+  const { login, signUp, loginWithGoogle, resetPassword, isSupabaseActive, user, loading } = useAuth();
   const toast = useToast();
   const navigate = useNavigate();
 
@@ -31,7 +55,22 @@ export const Login: React.FC = () => {
   const [fullName, setFullName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const [selectedRole, setSelectedRole] = useState<UserRole>('recruiter');
+  const [selectedRole, setSelectedRole] = useState<UserRole | ''>('');
+  const [isRoleDropdownOpen, setIsRoleDropdownOpen] = useState(false);
+  const roleDropdownRef = useRef<HTMLDivElement>(null);
+  const { shouldRender: shouldRenderRoleDropdown, dropdownClass: roleDropdownClass } =
+    useDropdownAnimation(isRoleDropdownOpen);
+
+  useEffect(() => {
+    const handleClickOutside = (e: MouseEvent) => {
+      if (roleDropdownRef.current && !roleDropdownRef.current.contains(e.target as Node)) {
+        setIsRoleDropdownOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, []);
+
   const [showPassword, setShowPassword] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
 
@@ -57,10 +96,15 @@ export const Login: React.FC = () => {
     e.preventDefault();
     if (!email.trim()) return;
 
+    if (mode === 'signup' && !selectedRole) {
+      toast.error('Rol requerido', 'Por favor elegí un rol en el equipo para continuar.');
+      return;
+    }
+
     setIsLoading(true);
 
     if (mode === 'signup') {
-      const res = await signUp(email, password, fullName, selectedRole);
+      const res = await signUp(email, password, fullName, selectedRole as UserRole);
       setIsLoading(false);
       if (res.success) {
         toast.success(
@@ -115,13 +159,6 @@ export const Login: React.FC = () => {
     } else {
       toast.error('Error al recuperar contraseña', res.error || 'No se pudo enviar el correo.');
     }
-  };
-
-  const handleSelectDemo = (key: 'recruiter' | 'hiring_manager' | 'admin') => {
-    loginAsDemo(key);
-    const profile = DEMO_PROFILES[key];
-    toast.success('Acceso Demo Activado', `Iniciaste como ${profile.name} (${profile.role}).`);
-    navigate('/');
   };
 
   return (
@@ -264,19 +301,76 @@ export const Login: React.FC = () => {
                         </div>
                       </div>
 
-                      <div>
+                      <div className="relative" ref={roleDropdownRef}>
                         <label className="block text-xs font-bold text-[#11314E] mb-1.5">
                           Rol en el Equipo <span className="text-rose-500 font-bold">*</span>
                         </label>
-                        <select
-                          value={selectedRole}
-                          onChange={(e) => setSelectedRole(e.target.value as UserRole)}
-                          className="w-full bg-white border border-[#EFE3D3] rounded-xl px-3 py-2.5 text-sm text-[#11314E] outline-none focus:border-[#EC623E] focus:ring-1 focus:ring-[#EC623E] transition-all shadow-2xs font-medium"
+                        <button
+                          type="button"
+                          onClick={() => setIsRoleDropdownOpen((prev) => !prev)}
+                          className={`w-full bg-white border rounded-xl px-3.5 py-2.5 text-sm flex items-center justify-between transition-all cursor-pointer shadow-2xs text-left ${
+                            isRoleDropdownOpen
+                              ? 'border-[#EC623E] ring-1 ring-[#EC623E]'
+                              : 'border-[#EFE3D3] hover:border-[#11314E]/40'
+                          }`}
                         >
-                          <option value="recruiter">Recruiter (Recursos Humanos)</option>
-                          <option value="hiring_manager">Hiring Manager (Líder Técnico / Área)</option>
-                          <option value="admin">Administrador (Head of Talent)</option>
-                        </select>
+                          <span
+                            className={
+                              selectedRole ? 'text-[#11314E] font-medium' : 'text-slate-400 font-normal'
+                            }
+                          >
+                            {selectedRole
+                              ? ROLE_OPTIONS.find((r) => r.value === selectedRole)?.label
+                              : 'Elegir un rol'}
+                          </span>
+                          <ChevronDown
+                            className={`w-4 h-4 text-slate-400 shrink-0 transition-transform duration-200 ${
+                              isRoleDropdownOpen ? 'rotate-180 text-[#EC623E]' : ''
+                            }`}
+                          />
+                        </button>
+
+                        {shouldRenderRoleDropdown && (
+                          <div
+                            className={`absolute left-0 right-0 top-full mt-1.5 bg-white border border-[#EFE3D3] rounded-xl shadow-xl py-1 z-50 overflow-hidden ${roleDropdownClass}`}
+                          >
+                            {ROLE_OPTIONS.map((opt) => {
+                              const isSelected = selectedRole === opt.value;
+                              return (
+                                <button
+                                  key={opt.value}
+                                  type="button"
+                                  onClick={() => {
+                                    setSelectedRole(opt.value);
+                                    setIsRoleDropdownOpen(false);
+                                  }}
+                                  className={`w-full text-left px-3.5 py-2.5 text-xs flex items-center justify-between transition-colors cursor-pointer border-b last:border-b-0 border-[#EFE3D3]/40 ${
+                                    isSelected
+                                      ? 'bg-[#FAF4EC] text-[#EC623E] font-bold'
+                                      : 'text-[#11314E] hover:bg-[#FAF4EC]/70 hover:text-[#EC623E]'
+                                  }`}
+                                >
+                                  <div className="flex items-center gap-2.5">
+                                    <span
+                                      className={`w-2 h-2 rounded-full shrink-0 ${
+                                        isSelected ? 'bg-[#EC623E]' : 'bg-slate-300'
+                                      }`}
+                                    />
+                                    <div>
+                                      <p className="font-semibold text-xs leading-tight">
+                                        {opt.title}
+                                      </p>
+                                      <p className="text-[10px] text-slate-400 font-normal mt-0.5">
+                                        {opt.subtitle}
+                                      </p>
+                                    </div>
+                                  </div>
+                                  {isSelected && <Check className="w-4 h-4 text-[#EC623E] shrink-0" />}
+                                </button>
+                              );
+                            })}
+                          </div>
+                        )}
                       </div>
                     </>
                   )}
@@ -358,7 +452,11 @@ export const Login: React.FC = () => {
                         ¿Aún no tienes una cuenta?{' '}
                         <button
                           type="button"
-                          onClick={() => setMode('signup')}
+                          onClick={() => {
+                            setMode('signup');
+                            setSelectedRole('');
+                            setIsRoleDropdownOpen(false);
+                          }}
                           className="font-bold text-[#11314E] hover:text-[#EC623E] underline cursor-pointer transition-colors"
                         >
                           Crear cuenta
@@ -369,7 +467,10 @@ export const Login: React.FC = () => {
                         ¿Ya tienes una cuenta?{' '}
                         <button
                           type="button"
-                          onClick={() => setMode('signin')}
+                          onClick={() => {
+                            setMode('signin');
+                            setIsRoleDropdownOpen(false);
+                          }}
                           className="font-bold text-[#11314E] hover:text-[#EC623E] underline cursor-pointer transition-colors"
                         >
                           Iniciar sesión
@@ -378,81 +479,6 @@ export const Login: React.FC = () => {
                     )}
                   </div>
                 </form>
-
-                {/* Quick Demo Access Divider */}
-                <div className="relative flex py-1 items-center">
-                  <div className="flex-grow border-t border-[#EFE3D3]"></div>
-                  <span className="flex-shrink mx-3 text-[11px] font-bold text-slate-400 uppercase tracking-wider">
-                    O acceso rápido demo
-                  </span>
-                  <div className="flex-grow border-t border-[#EFE3D3]"></div>
-                </div>
-
-                {/* Demo Fast Login Cards */}
-                <div className="space-y-2">
-                  <button
-                    type="button"
-                    onClick={() => handleSelectDemo('recruiter')}
-                    className="w-full p-2.5 rounded-xl border border-[#EFE3D3] hover:border-[#11314E] bg-white hover:bg-[#FAF4EC] flex items-center justify-between text-left transition-all cursor-pointer group shadow-2xs"
-                  >
-                    <div className="flex items-center gap-2.5">
-                      <div className="w-8 h-8 rounded-lg bg-[#11314E] text-white flex items-center justify-center text-xs font-bold">
-                        SS
-                      </div>
-                      <div>
-                        <p className="text-xs font-bold text-[#11314E] group-hover:text-[#EC623E] transition-colors">
-                          Sofía Seal
-                        </p>
-                        <p className="text-[10px] text-slate-500">Recruiter · Recursos Humanos</p>
-                      </div>
-                    </div>
-                    <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-[#FAF4EC] border border-[#EFE3D3] text-[#11314E]">
-                      Entrar como RRHH
-                    </span>
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => handleSelectDemo('hiring_manager')}
-                    className="w-full p-2.5 rounded-xl border border-[#EFE3D3] hover:border-[#11314E] bg-white hover:bg-[#FAF4EC] flex items-center justify-between text-left transition-all cursor-pointer group shadow-2xs"
-                  >
-                    <div className="flex items-center gap-2.5">
-                      <div className="w-8 h-8 rounded-lg bg-[#1A446C] text-white flex items-center justify-center text-xs font-bold">
-                        LG
-                      </div>
-                      <div>
-                        <p className="text-xs font-bold text-[#11314E] group-hover:text-[#EC623E] transition-colors">
-                          Lucas Gómez
-                        </p>
-                        <p className="text-[10px] text-slate-500">Hiring Manager · Tecnología & Comercial</p>
-                      </div>
-                    </div>
-                    <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-[#FAF4EC] border border-[#EFE3D3] text-[#11314E]">
-                      Entrar como Manager
-                    </span>
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => handleSelectDemo('admin')}
-                    className="w-full p-2.5 rounded-xl border border-[#EFE3D3] hover:border-[#11314E] bg-white hover:bg-[#FAF4EC] flex items-center justify-between text-left transition-all cursor-pointer group shadow-2xs"
-                  >
-                    <div className="flex items-center gap-2.5">
-                      <div className="w-8 h-8 rounded-lg bg-[#EC623E] text-white flex items-center justify-center text-xs font-bold">
-                        AD
-                      </div>
-                      <div>
-                        <p className="text-xs font-bold text-[#11314E] group-hover:text-[#EC623E] transition-colors">
-                          Administrador
-                        </p>
-                        <p className="text-[10px] text-slate-500">Admin · Head of Talent & Dirección</p>
-                      </div>
-                    </div>
-                    <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-[#FAF4EC] border border-[#EFE3D3] text-[#11314E]">
-                      Entrar como Admin
-                    </span>
-                  </button>
-                </div>
               </>
             )}
           </div>
