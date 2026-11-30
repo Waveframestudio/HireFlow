@@ -27,6 +27,7 @@ import { AnimatedNumber } from '../components/AnimatedNumber';
 import { ScrollReveal } from '../components/ScrollReveal';
 import { CandidateDrawer } from '../components/CandidateDrawer';
 import { useModalAnimation } from '../hooks/useModalAnimation';
+import { useDropdownAnimation } from '../hooks/useDropdownAnimation';
 
 const MODALITY_OPTIONS = [
   { value: 'Híbrido', label: 'Híbrido', desc: 'Presencial y remoto flexible' },
@@ -46,6 +47,7 @@ const JobCardStatusDropdown: React.FC<JobCardStatusDropdownProps> = ({
   onStatusChange,
 }) => {
   const [isOpen, setIsOpen] = useState(false);
+  const { shouldRender, dropdownClass } = useDropdownAnimation(isOpen);
   const dropdownRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -114,8 +116,8 @@ const JobCardStatusDropdown: React.FC<JobCardStatusDropdownProps> = ({
         />
       </button>
 
-      {isOpen && (
-        <div className="absolute right-0 top-full mt-1.5 w-36 bg-white border border-[#EFE3D3] rounded-xl shadow-xl py-1 z-30 overflow-hidden animate-in fade-in zoom-in-95 duration-150">
+      {shouldRender && (
+        <div className={`absolute right-0 top-full mt-1.5 w-36 bg-white border border-[#EFE3D3] rounded-xl shadow-xl py-1 z-30 overflow-hidden ${dropdownClass}`}>
           {(['open', 'paused', 'closed'] as JobStatus[]).map((st) => {
             const config = STATUS_CONFIG[st];
             const isSelected = job.status === st;
@@ -203,6 +205,8 @@ export const Jobs: React.FC = () => {
 
   // Dropdown personalizado y estilizado para modalidad
   const [isModalityOpen, setIsModalityOpen] = useState(false);
+  const { shouldRender: showModalModality, dropdownClass: modalModalityAnim } =
+    useDropdownAnimation(isModalityOpen);
   const modalityDropdownRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -286,6 +290,15 @@ export const Jobs: React.FC = () => {
 
   // Control de apertura de desplegables de filtros superiores
   const [openFilter, setOpenFilter] = useState<'dept' | 'status' | 'modality' | null>(null);
+  const { shouldRender: showDept, dropdownClass: deptAnim } = useDropdownAnimation(
+    openFilter === 'dept'
+  );
+  const { shouldRender: showStatus, dropdownClass: statusAnim } = useDropdownAnimation(
+    openFilter === 'status'
+  );
+  const { shouldRender: showModality, dropdownClass: modalityAnim } = useDropdownAnimation(
+    openFilter === 'modality'
+  );
   const filterDropdownsRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -518,8 +531,8 @@ export const Jobs: React.FC = () => {
                 />
               </button>
 
-              {openFilter === 'dept' && (
-                <div className="absolute left-0 top-full mt-1.5 min-w-[200px] max-h-60 overflow-y-auto bg-white border border-[#EFE3D3] rounded-xl shadow-xl py-1 z-30 animate-in fade-in zoom-in-95 duration-150">
+              {showDept && (
+                <div className={`absolute left-0 top-full mt-1.5 min-w-[200px] max-h-60 overflow-y-auto no-scrollbar [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden bg-white border border-[#EFE3D3] rounded-xl shadow-xl py-1 z-30 ${deptAnim}`}>
                   <button
                     type="button"
                     onClick={() => {
@@ -593,8 +606,8 @@ export const Jobs: React.FC = () => {
                 />
               </button>
 
-              {openFilter === 'status' && (
-                <div className="absolute left-0 top-full mt-1.5 min-w-[170px] bg-white border border-[#EFE3D3] rounded-xl shadow-xl py-1 z-30 overflow-hidden animate-in fade-in zoom-in-95 duration-150">
+              {showStatus && (
+                <div className={`absolute left-0 top-full mt-1.5 min-w-[170px] bg-white border border-[#EFE3D3] rounded-xl shadow-xl py-1 z-30 overflow-hidden ${statusAnim}`}>
                   {[
                     { key: 'all', label: `Todos (${jobs.length})` },
                     { key: 'open', label: `Abiertas (${openJobsCount})`, dot: 'bg-emerald-500' },
@@ -650,8 +663,8 @@ export const Jobs: React.FC = () => {
                 />
               </button>
 
-              {openFilter === 'modality' && (
-                <div className="absolute left-0 top-full mt-1.5 min-w-[160px] bg-white border border-[#EFE3D3] rounded-xl shadow-xl py-1 z-30 overflow-hidden animate-in fade-in zoom-in-95 duration-150">
+              {showModality && (
+                <div className={`absolute left-0 top-full mt-1.5 min-w-[160px] bg-white border border-[#EFE3D3] rounded-xl shadow-xl py-1 z-30 overflow-hidden ${modalityAnim}`}>
                   <button
                     type="button"
                     onClick={() => {
@@ -1098,8 +1111,8 @@ export const Jobs: React.FC = () => {
                     />
                   </button>
 
-                  {isModalityOpen && (
-                    <div className="absolute left-0 right-0 top-full mt-1 bg-white border border-[#EFE3D3] rounded-xl shadow-xl py-1 z-30 overflow-hidden">
+                  {showModalModality && (
+                    <div className={`absolute left-0 right-0 top-full mt-1 bg-white border border-[#EFE3D3] rounded-xl shadow-xl py-1 z-30 overflow-hidden ${modalModalityAnim}`}>
                       {MODALITY_OPTIONS.map((opt) => {
                         const isSelected = modality === opt.value;
                         return (

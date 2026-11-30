@@ -25,6 +25,7 @@ import { EmailTemplateContext, EmailTemplateKey } from '../lib/emailTemplates';
 import { downloadIcsFile, generateGoogleCalendarUrl } from '../lib/calendar';
 import { ROLE_LABELS, useAuth } from '../context/AuthContext';
 import { useModalAnimation } from '../hooks/useModalAnimation';
+import { useDropdownAnimation } from '../hooks/useDropdownAnimation';
 
 const TYPE_LABELS: Record<InterviewType, string> = {
   screening: 'Screening Telefónico',
@@ -69,6 +70,7 @@ const InterviewTypeDropdown: React.FC<InterviewTypeDropdownProps> = ({
   onChange,
 }) => {
   const [isOpen, setIsOpen] = useState(false);
+  const { shouldRender, dropdownClass } = useDropdownAnimation(isOpen);
   const ref = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -109,8 +111,8 @@ const InterviewTypeDropdown: React.FC<InterviewTypeDropdownProps> = ({
         />
       </button>
 
-      {isOpen && (
-        <div className="absolute left-0 right-0 top-full mt-1 bg-white border border-[#EFE3D3] rounded-xl shadow-xl py-1 z-50 overflow-hidden animate-in fade-in zoom-in-95 duration-150">
+      {shouldRender && (
+        <div className={`absolute left-0 right-0 top-full mt-1 bg-white border border-[#EFE3D3] rounded-xl shadow-xl py-1 z-50 overflow-hidden ${dropdownClass}`}>
           {(['screening', 'hr', 'technical', 'final'] as InterviewType[]).map((t) => {
             const config = INTERVIEW_TYPE_CONFIG[t];
             const isSelected = value === t;
@@ -163,6 +165,7 @@ const InterviewApplicationDropdown: React.FC<InterviewApplicationDropdownProps> 
   onChange,
 }) => {
   const [isOpen, setIsOpen] = useState(false);
+  const { shouldRender, dropdownClass } = useDropdownAnimation(isOpen);
   const ref = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -210,8 +213,8 @@ const InterviewApplicationDropdown: React.FC<InterviewApplicationDropdownProps> 
         />
       </button>
 
-      {isOpen && (
-        <div className="absolute left-0 right-0 top-full mt-1 bg-white border border-[#EFE3D3] rounded-xl shadow-xl py-1 z-50 max-h-56 overflow-y-auto animate-in fade-in zoom-in-95 duration-150">
+      {shouldRender && (
+        <div className={`absolute left-0 right-0 top-full mt-1 bg-white border border-[#EFE3D3] rounded-xl shadow-xl py-1 z-50 max-h-56 overflow-y-auto no-scrollbar [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden ${dropdownClass}`}>
           {applications.length === 0 ? (
             <p className="px-3 py-2 text-xs text-slate-400 italic">No hay postulaciones registradas</p>
           ) : (
@@ -272,6 +275,7 @@ const InterviewDateTimePicker: React.FC<InterviewDateTimePickerProps> = ({
   onChange,
 }) => {
   const [isOpen, setIsOpen] = useState(false);
+  const { shouldRender, dropdownClass } = useDropdownAnimation(isOpen);
   const ref = useRef<HTMLDivElement>(null);
 
   const parsedDate = value ? new Date(value) : null;
@@ -384,8 +388,8 @@ const InterviewDateTimePicker: React.FC<InterviewDateTimePickerProps> = ({
         />
       </button>
 
-      {isOpen && (
-        <div className="absolute right-0 top-full mt-1.5 w-[360px] bg-white border border-[#EFE3D3] rounded-2xl shadow-2xl p-3 z-50 animate-in fade-in zoom-in-95 duration-150">
+      {shouldRender && (
+        <div className={`absolute right-0 top-full mt-1.5 w-[360px] bg-white border border-[#EFE3D3] rounded-2xl shadow-2xl p-3 z-50 ${dropdownClass}`}>
           <div className="flex divide-x divide-[#EFE3D3]/60">
             {/* Lado Izquierdo: Calendario */}
             <div className="pr-3 w-[220px] shrink-0">

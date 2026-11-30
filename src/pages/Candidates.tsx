@@ -33,6 +33,7 @@ import { EmailModal } from '../components/EmailModal';
 import { EmailTemplateContext, EmailTemplateKey } from '../lib/emailTemplates';
 import { exportCandidatesToCsv } from '../lib/exportCsv';
 import { useModalAnimation } from '../hooks/useModalAnimation';
+import { useDropdownAnimation } from '../hooks/useDropdownAnimation';
 
 interface CandidateApplyDropdownProps {
   candidateId: string;
@@ -50,6 +51,7 @@ const CandidateApplyDropdown: React.FC<CandidateApplyDropdownProps> = ({
   openUpwards = false,
 }) => {
   const [isOpen, setIsOpen] = useState(false);
+  const { shouldRender, dropdownClass, dropdownUpClass } = useDropdownAnimation(isOpen);
   const ref = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -93,11 +95,13 @@ const CandidateApplyDropdown: React.FC<CandidateApplyDropdownProps> = ({
         />
       </button>
 
-      {isOpen && (
+      {shouldRender && (
         <div
           className={`absolute right-0 ${
             openUpwards ? 'bottom-full mb-1.5' : 'top-full mt-1.5'
-          } w-64 max-h-56 overflow-y-auto bg-white border border-[#EFE3D3] rounded-xl shadow-2xl py-1 z-50 animate-in fade-in zoom-in-95 duration-150`}
+          } w-64 max-h-56 overflow-y-auto no-scrollbar [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden bg-white border border-[#EFE3D3] rounded-xl shadow-2xl py-1 z-50 ${
+            openUpwards ? dropdownUpClass : dropdownClass
+          }`}
         >
           <div className="px-3 py-1.5 border-b border-[#EFE3D3]/60 bg-[#FAF4EC]/60 flex items-center justify-between">
             <span className="text-[10px] font-bold text-[#11314E]/70 uppercase tracking-wider">
@@ -171,8 +175,11 @@ export const Candidates: React.FC = () => {
 
   // Estados de desplegables estilizados en modal
   const [isSourceOpen, setIsSourceOpen] = useState(false);
+  const { shouldRender: showSource, dropdownClass: sourceAnim } = useDropdownAnimation(isSourceOpen);
   const sourceRef = useRef<HTMLDivElement>(null);
   const [isJobSelectOpen, setIsJobSelectOpen] = useState(false);
+  const { shouldRender: showJobSelect, dropdownUpClass: jobSelectAnim } =
+    useDropdownAnimation(isJobSelectOpen);
   const jobSelectRef = useRef<HTMLDivElement>(null);
   const cvTextareaRef = useRef<HTMLTextAreaElement>(null);
 
@@ -727,8 +734,8 @@ export const Candidates: React.FC = () => {
                     />
                   </button>
 
-                  {isSourceOpen && (
-                    <div className="absolute left-0 right-0 top-full mt-1 bg-white border border-[#EFE3D3] rounded-xl shadow-xl py-1 z-30 overflow-hidden animate-in fade-in zoom-in-95 duration-150">
+                  {showSource && (
+                    <div className={`absolute left-0 right-0 top-full mt-1 bg-white border border-[#EFE3D3] rounded-xl shadow-xl py-1 z-30 overflow-hidden ${sourceAnim}`}>
                       {SOURCE_OPTIONS.map((opt) => {
                         const isSelected = source === opt;
                         return (
@@ -810,8 +817,8 @@ export const Candidates: React.FC = () => {
                   />
                 </button>
 
-                {isJobSelectOpen && (
-                  <div className="absolute left-0 right-0 bottom-full mb-1.5 bg-white border border-[#EFE3D3] rounded-xl shadow-2xl py-1 z-50 max-h-56 overflow-y-auto animate-in fade-in zoom-in-95 duration-150">
+                {showJobSelect && (
+                  <div className={`absolute left-0 right-0 bottom-full mb-1.5 bg-white border border-[#EFE3D3] rounded-xl shadow-2xl py-1 z-50 max-h-56 overflow-y-auto no-scrollbar [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden ${jobSelectAnim}`}>
                     <button
                       type="button"
                       onClick={() => {

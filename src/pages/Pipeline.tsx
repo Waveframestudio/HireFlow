@@ -10,6 +10,7 @@ import { RejectCandidateModal } from '../components/RejectCandidateModal';
 import { CandidateDrawer } from '../components/CandidateDrawer';
 import { exportPipelineToCsv } from '../lib/exportCsv';
 import { usePermissions } from '../lib/permissions';
+import { useDropdownAnimation } from '../hooks/useDropdownAnimation';
 
 const STAGES: PipelineStage[] = [
   'applied',
@@ -32,6 +33,7 @@ const PipelineJobFilterDropdown: React.FC<PipelineJobFilterDropdownProps> = ({
   onSelectJob,
 }) => {
   const [isOpen, setIsOpen] = useState(false);
+  const { shouldRender, dropdownClass } = useDropdownAnimation(isOpen);
   const ref = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -70,8 +72,8 @@ const PipelineJobFilterDropdown: React.FC<PipelineJobFilterDropdownProps> = ({
         />
       </button>
 
-      {isOpen && (
-        <div className="absolute left-0 top-full mt-1.5 min-w-[260px] max-h-64 overflow-y-auto bg-white border border-[#EFE3D3] rounded-xl shadow-2xl py-1 z-50 animate-in fade-in zoom-in-95 duration-150">
+      {shouldRender && (
+        <div className={`absolute left-0 top-full mt-1.5 min-w-[260px] max-h-64 overflow-y-auto no-scrollbar [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden bg-white border border-[#EFE3D3] rounded-xl shadow-2xl py-1 z-50 ${dropdownClass}`}>
           <button
             type="button"
             onClick={() => {
@@ -136,6 +138,7 @@ const PipelineCardStageDropdown: React.FC<PipelineCardStageDropdownProps> = ({
   onSelectStage,
 }) => {
   const [isOpen, setIsOpen] = useState(false);
+  const { shouldRender, dropdownClass } = useDropdownAnimation(isOpen);
   const ref = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -185,8 +188,8 @@ const PipelineCardStageDropdown: React.FC<PipelineCardStageDropdownProps> = ({
         />
       </button>
 
-      {isOpen && (
-        <div className="absolute left-0 right-0 top-full mt-1 bg-white border border-[#EFE3D3] rounded-xl shadow-xl py-1 z-30 overflow-hidden animate-in fade-in zoom-in-95 duration-150">
+      {shouldRender && (
+        <div className={`absolute left-0 right-0 top-full mt-1 bg-white border border-[#EFE3D3] rounded-xl shadow-xl py-1 z-30 overflow-hidden ${dropdownClass}`}>
           {STAGES.map((st) => {
             const isSelected = currentStage === st;
             return (
